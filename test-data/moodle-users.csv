@@ -1,0 +1,17 @@
+username,password,firstname,lastname,email,idnumber,course1,role1
+anna.mueller,<password>,Anna,Müller,anna.mueller@example.com,100001,Kurs1,student
+ben.schmidt,<password>,Ben,Schmidt,ben.schmidt@example.com,100002,Kurs1,student
+clara.weber,<password>,Clara,Weber,clara.weber@example.com,100003,Kurs1,student
+david.fischer,<password>,David,Fischer,david.fischer@example.com,100004,Kurs1,student
+emma.wagner,<password>,Emma,Wagner,emma.wagner@example.com,100005,Kurs1,student
+felix.becker,<password>,Felix,Becker,felix.becker@example.com,100006,Kurs1,student
+greta.hoffmann,<password>,Greta,Hoffmann,greta.hoffmann@example.com,100007,Kurs1,student
+hannes.koch,<password>,Hannes,Koch,hannes.koch@example.com,100008,Kurs1,student
+ida.richter,<password>,Ida,Richter,ida.richter@example.com,100009,Kurs1,student
+jonas.klein,<password>,Jonas,Klein,jonas.klein@example.com,100010,Kurs1,student
+klara.wolf,<password>,Klara,Wolf,klara.wolf@example.com,100011,Kurs1,student
+lukas.neumann,<password>,Lukas,Neumann,lukas.neumann@example.com,100012,Kurs1,student
+mia.schwarz,<password>,Mia,Schwarz,mia.schwarz@example.com,100013,Kurs1,student
+noah.braun,<password>,Noah,Braun,noah.braun@example.com,100014,Kurs1,student
+olivia.krueger,<password>,Olivia,Krüger,olivia.krueger@example.com,100015,Kurs1,student
+theo.lehmann,<password>,Theo,Lehmann,theo.lehmann@example.com,900001,Kurs1,editingteacher

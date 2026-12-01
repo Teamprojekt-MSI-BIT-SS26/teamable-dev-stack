@@ -1,6 +1,6 @@
 # Teamable dev stack
 
-Teamable frontend, Teamable backend and an own Moodle 4.5 in one Docker Compose project. The same stack runs locally and on the development VM at the HTWG; only `.env` differs.
+Teamable frontend, Teamable backend, the team generation (algorithms) and an own Moodle 4.5 in one Docker Compose project. The same stack runs locally and on the development VM at the HTWG; only `.env` differs.
 
 Documentation (in the [documentation repository](https://github.com/Teamprojekt-MSI-BIT-SS26/documentation)):
 
@@ -12,10 +12,35 @@ Documentation (in the [documentation repository](https://github.com/Teamprojekt-
 ```bash
 git clone https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack.git
 cd teamable-dev-stack
-git clone -b local-moodle-lti-nrps-import https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-backend.git
+git clone https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-backend.git
 git clone https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-frontend.git
+git clone https://github.com/Teamprojekt-MSI-BIT-SS26/algorithms.git
 cp .env.example .env
 docker compose up -d --build
 ```
 
 Teamable: <http://teamable.localhost:8080>, Moodle: <http://moodle.localhost:8008>. Moodle installation and LTI registration: see the documentation.
+
+## Test data
+
+`test-data/` holds invented data only: 15 students and a teacher for Moodle, and two attributes per student for Teamable (Moodle does not deliver attributes).
+
+1. Create the course `Kurs1` (short name) in Moodle.
+2. Set a password for the test accounts. The copy is ignored by git:
+
+    ```bash
+    sed 's/<password>/a-password-of-your-choice/' test-data/moodle-users.csv > test-data/moodle-users.local.csv
+    ```
+
+    Characters with a meaning in `sed` (`/`, `&`, `\`) and commas are not possible in the password. Moodle's password policy applies.
+
+3. Upload `moodle-users.local.csv` in Moodle (*Upload users*, delimiter `,`, UTF-8). If some of the users already exist, choose the upload type *Add new and update existing users*.
+4. Start Teamable from the course and click **Import students**.
+5. Add the attributes. The command can be repeated; it resets these two attributes of the listed students:
+
+    ```bash
+    docker compose exec web python /test-data/seed_attributes.py
+    ```
+
+    Another course: `--course <name>`, or `--course-id <id>` if several courses have the same name.
+6. Click **Generate teams** without selecting a grade attribute: Teamable then uses all attributes of the course.
