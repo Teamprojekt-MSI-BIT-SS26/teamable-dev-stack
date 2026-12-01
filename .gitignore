@@ -1,4 +1,6 @@
 .env
 teamable-backend/
 teamable-frontend/
+algorithms/
 docker-compose.override.yml
+test-data/*.local.csv

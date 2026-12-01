@@ -1,4 +1,4 @@
-# Teamable dev stack: frontend + backend + Moodle 4.5 in one Compose project
+# Teamable dev stack: frontend + backend + algorithms + Moodle 4.5 in one Compose project
 #
 # Same stack locally and on the HTWG VM, only .env differs:
 #   local: http://teamable.localhost:8080, http://moodle.localhost:8008
@@ -40,12 +40,41 @@ services:
       LTI_CONF_FILE_NAME: lti_config_settings.json
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
+      TEAM_GENERATION_API_URL: http://algorithms:8001/api/generate/teams/
+      TEAM_GENERATION_API_KEY: ${TEAM_GENERATION_API_KEY:?set TEAM_GENERATION_API_KEY in .env}
     extra_hosts:
       # The backend calls Moodle under the Platform ID (certs.php, token.php, NRPS)
       - ${MOODLE_HOST:?set MOODLE_HOST in .env}:host-gateway
     volumes:
       - backend-static:/code/staticfiles
       - ${BACKEND_DIR:-./teamable-backend}/src/lti/config:/code/lti/config:ro
+      # Test attributes, see README
+      - ./test-data:/test-data:ro
+
+  # Team generation, called by web. Internal only: no port, not behind the gateway
+  algorithms:
+    build: ${ALGORITHMS_DIR:-./algorithms}
+    restart: unless-stopped
+    # The API only accepts bcrypt hashes of its keys: create the hash of the shared key
+    # on every start, so that .env needs the key only once
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        API_AUTH_ALLOWED_KEYS=$$(python -m utils.api_auth "$$TEAM_GENERATION_API_KEY")
+        export API_AUTH_ALLOWED_KEYS
+        exec ./entrypoint.sh
+    environment:
+      # prod settings for gunicorn, otherwise DEBUG is on
+      APP_ENV: prod
+      DJANGO_SECRET_KEY: ${ALGORITHMS_SECRET_KEY:?set ALGORITHMS_SECRET_KEY in .env}
+      DJANGO_ALLOWED_HOSTS: algorithms
+      TEAM_GENERATION_API_KEY: ${TEAM_GENERATION_API_KEY}
+      # Only holds the request log, which entrypoint.sh empties on every start
+      DB_ENGINE: django.db.backends.sqlite3
+      DB_DATABASE: /tmp/algorithms.sqlite3
+      # The priority algorithm runs for up to 30 s, the default timeout of gunicorn
+      GUNICORN_CMD_ARGS: --timeout 120 --workers 2
 
   db:
     image: postgres:17
