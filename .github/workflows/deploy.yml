@@ -1,0 +1,79 @@
+# Deploys the latest version to the HTWG VM. Runs on the self-hosted runner of the VM,
+# which only connects out to GitHub (the VM is only reachable via the HTWG VPN).
+# Docs: vm-deployment.md in the documentation repository (see README).
+#
+# Triggers: a merge to main here, the trigger workflow "Deploy to VM" in
+# teamable-backend, teamable-frontend and algorithms (workflow_dispatch), or by hand
+# under Actions -> Deploy to VM -> Run workflow.
+#
+# Never add pull_request triggers here: the runner must only run code from main.
+name: Deploy to VM
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "What triggered the deployment (set by the trigger workflows)"
+        type: string
+        default: manual
+      force:
+        description: "Rebuild and restart even without new commits"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One deployment at a time. A deployment that waits is replaced by a newer one, which is
+# fine: every deployment takes the latest commit of all four repositories.
+concurrency:
+  group: vm-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy (${{ inputs.source || 'teamable-dev-stack' }})
+    runs-on: [self-hosted, teamable-vm]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy
+        run: bash ./deploy.sh
+        env:
+          STACK_DIR: /opt/teamable/teamable-dev-stack
+          FORCE: ${{ inputs.force && '1' || '0' }}
+
+  # A failed deployment opens an issue (label "deployment-failed"), so that the team
+  # sees it without watching the Actions tab; the next successful one closes it.
+  report:
+    needs: deploy
+    if: always() && (needs.deploy.result == 'success' || needs.deploy.result == 'failure')
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RESULT: ${{ needs.deploy.result }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      SOURCE: ${{ inputs.source || 'teamable-dev-stack' }}
+    steps:
+      - name: Open, update or close the issue
+        run: |
+          gh label create deployment-failed --color B60205 \
+            --description "Automatic deployment to the VM failed" 2>/dev/null || true
+          open=$(gh issue list --label deployment-failed --state open --json number --jq '.[0].number')
+          if [ "$RESULT" = failure ]; then
+            body="Deployment triggered by **$SOURCE** failed: $RUN_URL
+
+          The run log says whether the VM still runs the previous version (rollback) or needs manual action. What to do: [If a deployment fails](https://teamprojekt-msi-bit-ss26.github.io/documentation/umsetzung/Deployment/vm-deployment/#if-a-deployment-fails)."
+            if [ -n "$open" ]; then
+              gh issue comment "$open" --body "$body"
+            else
+              gh issue create --title "Deployment to the VM failed" --label deployment-failed --body "$body"
+            fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --comment "Deployed successfully again: $RUN_URL"
+          fi
