@@ -154,6 +154,20 @@ if ! git diff --quiet "$(prev .)" HEAD -- host-nginx.conf teamable-proxy.conf; t
     warn "host-nginx.conf or teamable-proxy.conf changed. Copy them to the host nginx by hand (vm-setup.md, section 6)."
 fi
 
+# Keep the images that run now, so that a rollback does not need a rebuild. This has to
+# happen before the build: the build moves :latest to the new image, and with the
+# containerd image store the old image is then no longer reachable by its ID.
+# Without a :rollback image, a rollback rebuilds the service from the previous commit.
+for svc in "${BUILT[@]}"; do
+    docker rmi "$project-$svc:rollback" >/dev/null 2>&1 || true
+    id=$(dc ps -q "$svc" | head -n 1)
+    if [[ -z $id ]]; then
+        warn "$svc is not running; a rollback would rebuild it from the previous commit."
+    elif ! docker tag "$(docker inspect --format '{{.Image}}' "$id")" "$project-$svc:rollback" 2>/dev/null; then
+        warn "The image of the running $svc container is gone; a rollback would rebuild it from the previous commit."
+    fi
+done
+
 log "Building the images (the old version keeps running)"
 dc build "${BUILT[@]}"
 
@@ -163,16 +177,6 @@ backup="$BACKUP_DIR/teamable-db-$(date +%Y%m%d-%H%M%S)-$(git -C teamable-backend
 dc exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' | gzip > "$backup"
 ls -1t "$BACKUP_DIR"/teamable-db-*.sql.gz | tail -n +$((KEEP_BACKUPS + 1)) | xargs -r rm --
 log "Backup: $backup"
-
-# Keep the images that run now, so that a rollback does not need a rebuild
-for svc in "${BUILT[@]}"; do
-    id=$(dc ps -q "$svc" | head -n 1)
-    if [[ -n $id ]]; then
-        docker tag "$(docker inspect --format '{{.Image}}' "$id")" "$project-$svc:rollback"
-    else
-        docker rmi "$project-$svc:rollback" >/dev/null 2>&1 || true
-    fi
-done
 
 # --- Phase 2: switch
 phase=switch
