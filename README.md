@@ -8,7 +8,7 @@ Documentation (in the [documentation repository](https://github.com/Teamprojekt-
 
 - [Local setup with Docker](https://teamprojekt-msi-bit-ss26.github.io/documentation/umsetzung/Deployment/local-docker-setup/): local setup, how the stack works, local troubleshooting
 - [VM: Set up](https://teamprojekt-msi-bit-ss26.github.io/documentation/umsetzung/Deployment/vm-setup/): step-by-step setup and operation of the dev VM (`.env`, TLS, host nginx, Moodle, LTI registration)
-- [VM: Automatic deployment](https://teamprojekt-msi-bit-ss26.github.io/documentation/umsetzung/Deployment/vm-deployment/): after a merge to `main` here or to the default branch of backend, frontend or algorithms, `deploy.sh` updates the VM via a self-hosted runner, with a health check and rollback. A failed deployment opens an issue with the label `deployment-failed`
+- [VM: Automatic deployment](https://teamprojekt-msi-bit-ss26.github.io/documentation/umsetzung/Deployment/vm-deployment/): started by hand under Actions → Deploy to VM → Run workflow, `deploy.sh` updates the VM to the latest commit of all four repositories via a self-hosted runner, with a health check and rollback. A failed deployment opens an issue with the label `deployment-failed`
 
 ## Quick start (local)
 

@@ -2,22 +2,15 @@
 # which only connects out to GitHub (the VM is only reachable via the HTWG VPN).
 # Docs: vm-deployment.md in the documentation repository (see README).
 #
-# Triggers: a merge to main here, the trigger workflow "Deploy to VM" in
-# teamable-backend, teamable-frontend and algorithms (workflow_dispatch), or by hand
-# under Actions -> Deploy to VM -> Run workflow.
+# Started by hand only: Actions -> Deploy to VM -> Run workflow (branch main). A merge
+# does not deploy; whoever wants a newer version on the VM starts a run.
 #
 # Never add pull_request triggers here: the runner must only run code from main.
 name: Deploy to VM
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
-      source:
-        description: "What triggered the deployment (set by the trigger workflows)"
-        type: string
-        default: manual
       force:
         description: "Rebuild and restart even without new commits"
         type: boolean
@@ -34,7 +27,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Deploy (${{ inputs.source || 'teamable-dev-stack' }})
+    name: Deploy
     runs-on: [self-hosted, teamable-vm]
     timeout-minutes: 45
     steps:
@@ -58,15 +51,15 @@ jobs:
       GH_REPO: ${{ github.repository }}
       RESULT: ${{ needs.deploy.result }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      SOURCE: ${{ inputs.source || 'teamable-dev-stack' }}
+      ACTOR: ${{ github.actor }}
     steps:
       - name: Open, update or close the issue
         run: |
           gh label create deployment-failed --color B60205 \
-            --description "Automatic deployment to the VM failed" 2>/dev/null || true
+            --description "Deployment to the VM failed" 2>/dev/null || true
           open=$(gh issue list --label deployment-failed --state open --json number --jq '.[0].number')
           if [ "$RESULT" = failure ]; then
-            body="Deployment triggered by **$SOURCE** failed: $RUN_URL
+            body="Deployment started by @$ACTOR failed: $RUN_URL
 
           The run log says whether the VM still runs the previous version (rollback) or needs manual action. What to do: [If a deployment fails](https://teamprojekt-msi-bit-ss26.github.io/documentation/umsetzung/Deployment/vm-deployment/#if-a-deployment-fails)."
             if [ -n "$open" ]; then
