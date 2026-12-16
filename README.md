@@ -1,11 +1,14 @@
 # Teamable dev stack
 
+[![Deploy to VM](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack/actions/workflows/deploy.yml/badge.svg)](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack/actions/workflows/deploy.yml)
+
 Teamable frontend, Teamable backend, the team generation (algorithms) and an own Moodle 4.5 in one Docker Compose project. The same stack runs locally and on the development VM at the HTWG; only `.env` differs.
 
 Documentation (in the [documentation repository](https://github.com/Teamprojekt-MSI-BIT-SS26/documentation)):
 
 - [Local setup with Docker](https://teamprojekt-msi-bit-ss26.github.io/documentation/umsetzung/Deployment/local-docker-setup/): local setup, how the stack works, local troubleshooting
-- [Set up the HTWG VM](https://teamprojekt-msi-bit-ss26.github.io/documentation/umsetzung/Deployment/vm-setup/): step-by-step setup and operation of the dev VM (`.env`, TLS, host nginx, Moodle, LTI registration)
+- [VM: Set up](https://teamprojekt-msi-bit-ss26.github.io/documentation/umsetzung/Deployment/vm-setup/): step-by-step setup and operation of the dev VM (`.env`, TLS, host nginx, Moodle, LTI registration)
+- [VM: Automatic deployment](https://teamprojekt-msi-bit-ss26.github.io/documentation/umsetzung/Deployment/vm-deployment/): after a merge to `main` here or to the default branch of backend, frontend or algorithms, `deploy.sh` updates the VM via a self-hosted runner, with a health check and rollback. A failed deployment opens an issue with the label `deployment-failed`
 
 ## Quick start (local)
 
