@@ -28,6 +28,8 @@ concurrency:
 jobs:
   deploy:
     name: Deploy
+    # "Run workflow" offers every branch; a run on another branch than main is skipped
+    if: github.ref == 'refs/heads/main'
     runs-on: [self-hosted, teamable-vm]
     timeout-minutes: 45
     steps:
