@@ -86,6 +86,16 @@ restore_git() {
     done
 }
 
+# Marks a deployment that has started but not finished: its phase and the commits before it.
+# A cancelled run (or a reboot) cannot clean up. The checkouts are then on commits that do
+# not run, and the next run would find nothing new. In .git, so that it is never committed.
+MARKER=$(git rev-parse --absolute-git-dir)/deploy-unfinished
+interrupted_switch=0
+mark() { printf '%s\n' "$1" "${PREV[@]}" > "$MARKER"; }
+# After a failure in phase 1 the old version runs, unless an earlier run was cancelled while
+# switching. Then the mark stays, so that the next run rebuilds.
+unmark_prepare() { [[ $interrupted_switch == 1 ]] || rm -f "$MARKER"; }
+
 # --- Phase 1: prepare. Nothing running is changed; on an error the old commits come back.
 phase=prepare
 on_error() {
@@ -94,7 +104,12 @@ on_error() {
     set +e
     if [[ $phase == prepare ]]; then
         restore_git
-        error "Deployment failed before the running stack was touched (exit $rc of: $cmd). The VM still runs the previous version."
+        unmark_prepare
+        if [[ $interrupted_switch == 1 ]]; then
+            error "Deployment failed (exit $rc of: $cmd). An earlier run was cancelled while switching, so check which version the VM runs, and deploy again."
+        else
+            error "Deployment failed before the running stack was touched (exit $rc of: $cmd). The VM still runs the previous version."
+        fi
     else
         error "Unexpected error while switching (exit $rc of: $cmd). Rolling back."
         rollback
@@ -119,6 +134,20 @@ for entry in "${REPOS[@]}"; do
     fi
 done
 
+if [[ -f $MARKER ]]; then
+    warn "The last deployment was cancelled before it finished. Starting again from the commits before it."
+    saved=()
+    while IFS= read -r line; do saved+=("$line"); done < "$MARKER"
+    if [[ ${#saved[@]} -eq $((${#REPOS[@]} + 1)) ]]; then
+        [[ ${saved[0]} == switch ]] && interrupted_switch=1
+        PREV=("${saved[@]:1}")
+        restore_git
+        images_before=$(external_images)
+    fi
+    FORCE=1
+fi
+if [[ $interrupted_switch == 1 ]]; then mark switch; else mark prepare; fi
+
 log "Updating the checkouts"
 for entry in "${REPOS[@]}"; do
     dir=${entry%%:*} branch=${entry#*:}
@@ -142,6 +171,7 @@ if [[ $changed == 0 && $FORCE != 1 ]]; then
     log "No new commits, nothing to deploy."
     summary ""
     summary "No new commits, nothing deployed."
+    unmark_prepare
     exit 0
 fi
 
@@ -154,6 +184,7 @@ if [[ "$(external_images)" != "$images_before" ]]; then
     error "The image of a database, Moodle or nginx changed. That can migrate data and is done by hand (vm-setup.md, 15.4 and 15.5). Nothing was deployed."
     diff <(echo "$images_before") <(external_images) || true
     restore_git
+    unmark_prepare
     exit 1
 fi
 
@@ -165,7 +196,10 @@ fi
 # happen before the build: the build moves :latest to the new image, and with the
 # containerd image store the old image is then no longer reachable by its ID.
 # Without a :rollback image, a rollback rebuilds the service from the previous commit.
+# After a run that was cancelled while switching, the containers can already be the new
+# version; the :rollback images of that run are then the right ones and stay.
 for svc in "${BUILT[@]}"; do
+    [[ $interrupted_switch == 1 ]] && break
     docker rmi "$project-$svc:rollback" >/dev/null 2>&1 || true
     id=$(dc ps -q "$svc" | head -n 1)
     if [[ -z $id ]]; then
@@ -187,6 +221,7 @@ log "Backup: $backup"
 
 # --- Phase 2: switch
 phase=switch
+mark switch
 
 health() {
     local svc state
@@ -263,6 +298,7 @@ rollback() {
         summary "**Failed, rollback unhealthy too.** Manual action needed."
         show_state
     fi
+    rm -f "$MARKER"
 }
 
 log "Starting the new version"
@@ -279,6 +315,7 @@ if ! wait_healthy; then
 fi
 
 trap - ERR
+rm -f "$MARKER"
 docker image prune -f >/dev/null || true
 log "Deployed."
 summary ""
