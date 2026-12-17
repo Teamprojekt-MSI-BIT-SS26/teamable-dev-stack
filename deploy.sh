@@ -103,7 +103,9 @@ on_error() {
 }
 trap 'on_error "$BASH_COMMAND"' ERR
 
-log "Updating the checkouts"
+# Check all checkouts before the first one is updated. Otherwise a stop would leave some
+# of them on new commits that were never built, and the next run would find nothing new.
+log "Checking the checkouts"
 for entry in "${REPOS[@]}"; do
     dir=${entry%%:*} branch=${entry#*:}
     current=$(git -C "$dir" rev-parse --abbrev-ref HEAD)
@@ -115,6 +117,11 @@ for entry in "${REPOS[@]}"; do
         error "$dir has local changes to tracked files (git -C $STACK_DIR/$dir status). Commit them in a pull request or discard them."
         exit 1
     fi
+done
+
+log "Updating the checkouts"
+for entry in "${REPOS[@]}"; do
+    dir=${entry%%:*} branch=${entry#*:}
     git -C "$dir" fetch --quiet origin "$branch"
     git -C "$dir" merge --quiet --ff-only "origin/$branch"
 done
