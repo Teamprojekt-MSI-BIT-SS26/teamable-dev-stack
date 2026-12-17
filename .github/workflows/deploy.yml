@@ -61,7 +61,7 @@ jobs:
           if [ "$RESULT" = failure ]; then
             body="Deployment started by @$ACTOR failed: $RUN_URL
 
-          The run log says whether the VM still runs the previous version (rollback) or needs manual action. What to do: [If a deployment fails](https://teamprojekt-msi-bit-ss26.github.io/documentation/umsetzung/Deployment/vm-deployment/#if-a-deployment-fails)."
+          The run log says whether the VM still runs the previous version (rollback) or needs manual action. What to do: [If a deployment fails](https://teamprojekt-msi-bit-ss26.github.io/documentation/umsetzung/Deployment/vm-deployment/#6-if-a-deployment-fails)."
             if [ -n "$open" ]; then
               gh issue comment "$open" --body "$body"
             else
