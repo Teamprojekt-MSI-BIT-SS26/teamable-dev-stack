@@ -1,5 +1,6 @@
 # Teamable dev stack
 
+[![CI](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack/actions/workflows/ci.yml/badge.svg)](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack/actions/workflows/ci.yml)
 [![Deploy to VM](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack/actions/workflows/deploy.yml/badge.svg)](https://github.com/Teamprojekt-MSI-BIT-SS26/teamable-dev-stack/actions/workflows/deploy.yml)
 
 Teamable frontend, Teamable backend, the team generation (algorithms) and an own Moodle 4.5 in one Docker Compose project. The same stack runs locally and on the development VM at the HTWG; only `.env` differs.
@@ -9,6 +10,7 @@ Documentation (in the [documentation repository](https://github.com/Teamprojekt-
 - [Local setup with Docker](https://teamprojekt-msi-bit-ss26.github.io/documentation/umsetzung/Deployment/local-docker-setup/): local setup, how the stack works, local troubleshooting
 - [VM: Set up](https://teamprojekt-msi-bit-ss26.github.io/documentation/umsetzung/Deployment/vm-setup/): step-by-step setup and operation of the dev VM (`.env`, TLS, host nginx, Moodle, LTI registration)
 - [VM: Deployment](https://teamprojekt-msi-bit-ss26.github.io/documentation/umsetzung/Deployment/vm-deployment/): started by hand under Actions → Deploy to VM → Run workflow, `deploy.sh` updates the VM to the latest commit of all four repositories via a self-hosted runner, with a health check and rollback. A failed deployment opens an issue with the label `deployment-failed`
+- [CI and branch protection](https://teamprojekt-msi-bit-ss26.github.io/documentation/umsetzung/Deployment/ci/): the check `ci` (compose file, ShellCheck) must be green before a merge to `main`, in all four repositories
 
 ## Quick start (local)
 
