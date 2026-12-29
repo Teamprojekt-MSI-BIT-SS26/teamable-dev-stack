@@ -1,0 +1,35 @@
+# Checks the stack files on every pull request and push to main.
+# Docs: ci.md in the documentation repository (see README).
+#
+# Runs on a GitHub-hosted runner. Never use the self-hosted runner of the VM here:
+# pull requests may come from forks, and that runner must only run code from main.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: ci
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compose file with the values of .env.example
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+      - name: Shell scripts (ShellCheck)
+        # Only warnings and errors; the two "info" notes in deploy.sh are fine
+        run: shellcheck --severity=warning deploy.sh
+      - name: Python syntax of the test data script
+        run: python3 -m py_compile test-data/seed_attributes.py
